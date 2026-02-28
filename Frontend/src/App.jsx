@@ -1,64 +1,44 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-
-import ProtectedRoute from "./auth/ProtectedRoute.jsx";
+import { useState } from "react";
 import Navbar from "./components/Navbar";
+import CreateGroup from "./pages/CreateGroup";
+import AddExpense from "./pages/AddExpense";
+import Balances from "./pages/Balances";
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Profile from "./pages/Profile";
-import AdminDashboard from "./pages/AdminDashboard";
-import NotFound from "./pages/NotFound";
-import { useAuth } from "./auth/AuthContext.jsx";
-
-const App = () => {
-  const { user } = useAuth();
+export default function App() {
+  const [step, setStep] = useState(1);
+  const [group, setGroup] = useState(null);
 
   return (
-    <BrowserRouter>
-      <Navbar />
+    <>
+      <Navbar step={step} setStep={setStep} />
 
-      <Routes>
-        <Route
-          path="/"
-          element={
-            user ? (
-              user.role === "admin" ? (
-                <Navigate to="/admin" replace />
-              ) : (
-                <Navigate to="/profile" replace />
-              )
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
+      {step === 1 && (
+        <CreateGroup
+          onDone={(g) => {
+            setGroup(g);
+            setStep(2);
+          }}
         />
+      )}
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          }
+      {step === 2 && (
+        <AddExpense
+          group={group}
+          onBack={() => setStep(1)}
+          onDone={() => setStep(3)}
         />
+      )}
 
-       
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute adminOnly>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
+      {step === 3 && (
+        <Balances
+          group={group}
+          onBack={() => setStep(2)}
+          onReset={() => {
+            setGroup(null);
+            setStep(1);
+          }}
         />
-
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
+      )}
+    </>
   );
-};
-
-export default App;
+}

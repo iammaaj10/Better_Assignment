@@ -1,63 +1,77 @@
-import { Link } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext.jsx";
-
-const Navbar = () => {
-  const { user, logout } = useAuth();
-
-  
-  if (!user) return null;
+export default function Navbar({ step, setStep }) {
+  const steps = [
+    { num: 1, label: "Create Group" },
+    { num: 2, label: "Add Expenses" },
+    { num: 3, label: "Balances" },
+  ];
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          
-          {/* Brand/Logo Area */}
-          <div className="flex items-center space-x-4">
-            <Link to="/" className="text-xl font-bold text-indigo-600 tracking-tight">
-              User Management
-            </Link>
-            <div className="hidden md:flex items-center px-3 py-1 bg-gray-100 rounded-full">
-              <span className="text-xs font-medium text-gray-600">
-                {user.fullName} 
-                <span className="ml-1 text-indigo-500 uppercase tracking-widest text-[10px]">
-                  ({user.role})
-                </span>
-              </span>
-            </div>
+    <nav className="border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+      <div className="max-w-5xl mx-auto flex items-center justify-between px-6 py-4">
+
+        {/* Logo */}
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">
+            R
           </div>
-
-          {/* Navigation Links & Logout */}
-          <div className="flex items-center space-x-4">
-            <Link 
-              to="/profile" 
-              className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
-            >
-              Profile
-            </Link>
-
-            {user.role === "admin" && (
-              <Link 
-                to="/admin" 
-                className="text-sm font-medium text-gray-700 hover:text-indigo-600 transition-colors"
-              >
-                Admin Panel
-              </Link>
-            )}
-
-            <div className="h-6 w-px bg-gray-200 mx-2"></div>
-
-            <button
-              onClick={logout}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all shadow-sm"
-            >
-              Logout
-            </button>
-          </div>
+          <span className="font-bold text-lg tracking-tight text-white">
+            Room<span className="text-indigo-400">Split</span>
+          </span>
         </div>
+
+        {/* Steps */}
+        <div className="flex items-center">
+          {steps.map((s, i) => {
+            const isCompleted = step > s.num;
+            const isActive = step === s.num;
+            const isClickable = isCompleted;
+
+            return (
+              <div key={s.num} className="flex items-center">
+                {/* Step pill */}
+                <button
+                  onClick={() => isClickable && setStep(s.num)}
+                  disabled={!isClickable && !isActive}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200
+                    ${isActive
+                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
+                      : isCompleted
+                      ? "bg-slate-800 text-emerald-400 hover:bg-slate-700 cursor-pointer"
+                      : "bg-transparent text-slate-500 cursor-default"}
+                  `}
+                >
+                  {/* Step icon */}
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0
+                    ${isActive
+                      ? "bg-white/20 text-white"
+                      : isCompleted
+                      ? "bg-emerald-500/20 text-emerald-400"
+                      : "bg-slate-700 text-slate-500"}
+                  `}>
+                    {isCompleted ? "✓" : s.num}
+                  </span>
+                  <span className="hidden sm:inline">{s.label}</span>
+                </button>
+
+                {/* Connector line between steps */}
+                {i < steps.length - 1 && (
+                  <div className={`w-8 h-px mx-1 transition-all duration-300
+                    ${step > s.num ? "bg-emerald-500/50" : "bg-slate-700"}
+                  `} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Active step progress bar at bottom */}
+      <div className="h-0.5 bg-slate-800">
+        <div
+          className="h-full bg-indigo-500 transition-all duration-500 ease-out"
+          style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
+        />
       </div>
     </nav>
   );
-};
-
-export default Navbar;
+}

@@ -1,206 +1,138 @@
-A full-stack User Management System built using the MERN stack, featuring secure authentication, role-based access control (RBAC), admin dashboards, and user profile management.
-This project demonstrates clean architecture, secure design decisions, and production-ready deployment.
-----------------------------------------------------------------------
-📌 Features
-🔐 Authentication & Authorization
+# RoomSplit
+
+A shared expense splitting app for roommates and trips.
+Built with Python + Flask (backend), React (frontend), and PostgreSQL (database).
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Python 3.10+
+- Node.js 18+
+- PostgreSQL
+
+### Backend Setup
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # Fill in your DB credentials
+psql -U postgres -d roomsplit -f schema.sql
+python app.py
+```
+
+### Frontend Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env            # Set VITE_API_URL=http://localhost:5000
+npm run dev
+```
+
+---
+
+## Project Structure
+
+```
+roomsplit/
+├── backend/
+│   ├── app.py                  # Flask app entry point
+│   ├── config.py               # Env-based DB config
+│   ├── db.py                   # DB connection factory
+│   ├── models/
+│   │   ├── user_model.py
+│   │   ├── group_model.py
+│   │   └── expense_model.py
+│   ├── routes/
+│   │   ├── user_routes.py
+│   │   ├── group_routes.py
+│   │   └── expense_routes.py
+│   ├── services/
+│   │   └── balance_service.py  # Core split logic
+│   ├── validators/
+│   │   └── schemas.py          # Input validation
+│   └── tests/
+│       └── test_balance.py
+├── frontend/
+│   └── src/
+│       ├── api/client.js
+│       ├── components/
+│       │   ├── Navbar.jsx
+│       │   └── Spinner.jsx
+│       └── pages/
+│           ├── CreateGroup.jsx
+│           ├── AddExpense.jsx
+│           └── Balances.jsx
+├── schema.sql
+└── README.md
+```
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/users` | Create a user |
+| POST | `/groups` | Create a group |
+| POST | `/groups/:id/members` | Add a member to a group |
+| GET | `/groups/:id/members` | List members with names |
+| POST | `/expenses` | Log an expense |
+| GET | `/groups/:id/balances` | Get raw balances per user |
+
+---
+
+## Key Technical Decisions
+
+### 1. Thin routes, logic in services
+Routes handle HTTP only — validation and business logic live in validators and services respectively. This makes the core split logic (`balance_service.py`) independently testable without spinning up Flask.
+
+### 2. `RealDictCursor` for all DB queries
+All queries return `dict`-like rows instead of tuples. This makes code self-documenting (`row["amount"]` vs `row[2]`) and prevents positional bugs when schema columns are reordered.
+
+### 3. Greedy settlement algorithm (frontend)
+The `Balances` page computes "who pays whom" using a greedy creditor/debtor matching algorithm. This minimizes the number of transactions needed to settle a group — always optimal for simple splits.
+
+### 4. Users created on member add
+Rather than a separate user management screen, users are created inline when adding a group member. This collapses two steps into one for the common case and avoids orphaned users.
 
-User registration and login using JWT
+### 5. Validation at the boundary
+All input is validated in `validators/schemas.py` before hitting the model layer. The model layer assumes valid data — it does not re-validate. This keeps validation centralized and models simple.
 
-Secure password hashing with bcrypt
+---
 
-Protected routes on both frontend and backend
+## Tradeoffs and Known Weaknesses
 
-Role-Based Access Control (RBAC): user and admin
-------------------------------------------------------------
-👤 User Features
+- **No authentication**: Any client can hit any endpoint. Acceptable for an assessment; production would require auth middleware.
+- **Equal splits only**: The balance service divides expenses equally across all members. Unequal splits (e.g., by percentage or custom amount) are not supported.
+- **No connection pooling**: Each request opens and closes its own DB connection. For production, use `psycopg2.pool` or SQLAlchemy with pooling.
+- **Frontend state is ephemeral**: Refreshing the page loses the active group — state is held in React memory only. A URL-based routing approach (React Router) would fix this.
+- **No pagination**: Expense and balance queries fetch all rows. For large groups this could be slow.
 
-View and update profile (name & email)
+---
 
-Change password securely
+## Extension Approach
 
-Logout functionality
+To add **unequal splits**:
+1. Add a `splits` table: `(expense_id, user_id, amount)`
+2. Populate it on `POST /expenses` based on submitted percentages or fixed amounts
+3. Update `balance_service.py` to read from `splits` instead of dividing `amount / member_count`
+4. No other files need to change — the service boundary isolates the change
 
-Default role assigned as user on signup
--------------------------------------------------------------------
-🛠️ Admin Features
+To add **authentication**:
+1. Add a `sessions` or JWT middleware in `app.py`
+2. Protect routes with a decorator — routes themselves don't change
+3. Scope `group_members` queries to the logged-in user
 
-Admin-only dashboard
+---
 
-View all registered users with pagination
+## Running Tests
 
-Activate / Deactivate user accounts
-
-Role enforcement at API and UI level
----------------------------------------------------------------------
-🌐 Deployment
-
-Backend deployed on Render
-
-Frontend deployed on Vercel
-
-MongoDB hosted on MongoDB Atlas
-----------------------------------------------------------------------------
-🧱 Tech Stack
-Frontend
-
-React (Vite)
-
-React Router DOM
-
-Axios
-
-Context API
-
-Tailwind CSS
-
-Backend
-
-Node.js
-
-Express.js
-
-MongoDB & Mongoose
-
-JSON Web Tokens (JWT)
-
-bcryptjs
-
-DevOps / Tools
-
-MongoDB Atlas
-
-Render (Backend)
-
-Vercel (Frontend)
-
-Postman (API testing)
------------------------------------------------------------------------------
-🧠 Design Decisions (Important)
-
-Single authentication flow for both users and admins
-
-Users cannot choose or change roles during signup (security best practice)
-
-Admin access is enforced via:
-
-JWT payload
-
-Backend middleware
-
-Frontend protected routes
-
-A bootstrap admin account is used for demonstration purposes
---------------------------------------------------------------------------------
-🔑 Demo Admin Credentials
-
-Use the following account to test admin features:
-
-Email: maaj@example.com
-Password: password123
-
----------------------------------------------------------------------------------
-⚠️ Note:
-
-All new users register with the default user role
-
-End users cannot elevate privileges
-
-The admin account is pre-configured for demonstration/testing only
-
-🔗 Live Deployment Links
-
-Frontend: https://<your-vercel-url>.vercel.app
-
-Backend API: https://<your-render-url>.onrender.com
----------------------------------------------------------------------------
-📂 Project Structure (Monorepo)
-Root
-│
-├── Backend
-│   ├── controllers
-│   ├── routes
-│   ├── models
-│   ├── middlewares
-│   ├── config
-│   └── server.js
-│
-└── frontend
-    ├── src
-    │   ├── api
-    │   ├── auth
-    │   ├── components
-    │   ├── pages
-    │   └── App.jsx
-    └── main.jsx
-
-⚙️ Environment Variables
-Backend (Render)
-MONGO_URI=your_mongodb_atlas_uri
-JWT_SECRET=your_secret_key
-PORT=5000
-
-Frontend (Vercel)
-VITE_API_URL=https://your-render-backend-url/api
-
-🧪 API Testing (Postman)
-Register User
-POST /api/auth/register
-
-Login User
-POST /api/auth/login
-
-Get Current User
-GET /api/auth/me
-Authorization: Bearer <JWT>
-
-Admin – Get All Users
-GET /api/admin/users
-Authorization: Bearer <Admin JWT>
-
-📽️ Walkthrough (Suggested Flow)
-
-Visit /
-
-Login as user
-
-View and update profile
-
-Logout
-
-Login as admin
-
-Access admin dashboard
-
-Activate / deactivate users
-------------------------------------------------------------------------------
-🔒 Security Considerations
-
-No role selection at signup
-
-JWT-based authentication
-
-Passwords never stored in plain text
-
-Admin APIs protected via middleware
-
-Production-safe environment variable handling
-
-🏁 Conclusion
-
-This project demonstrates:
-
-Clean MERN architecture
-
-Secure authentication & authorization
-
-Practical role-based access control
-
-Real-world deployment workflow
-
-It is production-oriented, reviewer-friendly, and designed with security in mind.
------------------------------------------------------------------------------------------------
-👤 Author
-
-Maaj
-Final-year Computer Science student
-Passionate about Full-Stack Development & System Design
+```bash
+cd backend
+pytest tests/
+```

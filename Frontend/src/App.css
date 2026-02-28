@@ -1,0 +1,17 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 109, 250, 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 90% 90%, rgba(250, 109, 142, 0.07) 0%, transparent 50%);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 60px 24px 80px;
+}
